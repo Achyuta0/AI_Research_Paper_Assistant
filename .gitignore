@@ -1,0 +1,14 @@
+# Virtual environment
+.venv/
+venv/
+
+# Python bytecode & test caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Environment variables & secrets
+.env
+
+# Local Qdrant storage & model caches
+qdrant_data/
