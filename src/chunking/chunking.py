@@ -22,3 +22,39 @@ def chunk_text(text: str, chunk_size: int = 1000, overlap: int = 200) -> list[st
         start += step
 
     return chunks
+
+from typing import Any
+from src.models.schemas import DocumentChunk, generate_chunk_id
+
+
+def chunk_pages(
+    pages: list[dict[str, Any]],
+    chunk_size: int = 1000,
+    overlap: int = 200,
+) -> list[DocumentChunk]:
+    """Chunks extracted PDF pages and attaches deterministic IDs and citation metadata."""
+    document_chunks: list[DocumentChunk] = []
+
+    for page_data in pages:
+        source = page_data["source"]
+        page_num = page_data["page"]
+        raw_text = page_data["text"]
+
+        if not raw_text or not raw_text.strip():
+            continue
+
+        text_slices = chunk_text(raw_text, chunk_size=chunk_size, overlap=overlap)
+        for idx, slice_text in enumerate(text_slices):
+            if not slice_text.strip():
+                continue
+            document_chunks.append(
+                DocumentChunk(
+                    chunk_id=generate_chunk_id(source, page_num, idx),
+                    source=source,
+                    page=page_num,
+                    chunk_index=idx,
+                    text=slice_text,
+                )
+            )
+
+    return document_chunks
