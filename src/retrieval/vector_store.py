@@ -1,12 +1,19 @@
 from pathlib import Path
 from typing import Any
 from qdrant_client import QdrantClient
-from qdrant_client.models import Distance, PointStruct, VectorParams
+from qdrant_client.models import (
+    Distance,
+    FieldCondition,
+    Filter,
+    MatchValue,
+    PointStruct,
+    VectorParams,
+)
 from src.models.schemas import DocumentChunk
 
 
 class QdrantVectorStore:
-    """Manages local or remote Qdrant collections, idempotent upserts, and similarity search."""
+    """Manages local or remote Qdrant collections, idempotent upserts, and filtered similarity search."""
 
     def __init__(
         self,
@@ -72,15 +79,32 @@ class QdrantVectorStore:
         )
         return len(points)
 
+    def _build_filter(
+        self,
+        source: str | None = None,
+        page: int | None = None,
+    ) -> Filter | None:
+        """Builds a Qdrant metadata Filter when source or page constraints are provided."""
+        conditions: list[FieldCondition] = []
+        if source is not None:
+            conditions.append(FieldCondition(key="source", match=MatchValue(value=source)))
+        if page is not None:
+            conditions.append(FieldCondition(key="page", match=MatchValue(value=page)))
+        return Filter(must=conditions) if conditions else None
+
     def similarity_search(
         self,
         query_vector: list[float],
         top_k: int = 5,
+        source: str | None = None,
+        page: int | None = None,
     ) -> list[dict[str, Any]]:
-        """Returns top-k most similar chunks with similarity scores and citation metadata."""
+        """Returns top-k most similar chunks, optionally filtered by source filename and/or page."""
+        query_filter = self._build_filter(source=source, page=page)
         response = self.client.query_points(
             collection_name=self.collection_name,
             query=query_vector,
+            query_filter=query_filter,
             limit=top_k,
             with_payload=True,
         )
