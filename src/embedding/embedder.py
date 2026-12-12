@@ -1,6 +1,5 @@
 from sentence_transformers import SentenceTransformer
 
-
 class LocalEmbedder:
     """Wrapper around SentenceTransformers for deterministic local dense embeddings."""
 

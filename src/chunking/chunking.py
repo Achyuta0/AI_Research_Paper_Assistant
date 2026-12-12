@@ -26,7 +26,6 @@ def chunk_text(text: str, chunk_size: int = 1000, overlap: int = 200) -> list[st
 from typing import Any
 from src.models.schemas import DocumentChunk, generate_chunk_id
 
-
 def chunk_pages(
     pages: list[dict[str, Any]],
     chunk_size: int = 1000,
