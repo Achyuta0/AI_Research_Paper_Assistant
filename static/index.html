@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Research Paper RAG Assistant</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --accent: #2563eb;
+      --accent-soft: #eff6ff;
+      --surface: #f1f5f9;
+      --success: #16a34a;
+      --shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.08);
+      --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    body.dark {
+      --bg: #0b1120;
+      --card: #111827;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --border: #1e293b;
+      --accent: #3b82f6;
+      --accent-soft: #1e293b;
+      --surface: #1e293b;
+      --shadow: 0 12px 28px -5px rgba(0, 0, 0, 0.45);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      max-width: 760px;
+      margin: 36px auto;
+      padding: 0 16px 48px;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      transition: background 0.25s ease, color 0.25s ease;
+    }
+
+    /* Header + Toggle Squash */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    h1 { margin: 0; font-size: 1.45rem; }
+    .subtitle { margin: 2px 0 0; font-size: 0.9rem; color: var(--muted); }
+
+    .toggle-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.85rem;
+      color: var(--muted);
+      user-select: none;
+      cursor: pointer;
+    }
+    .squash-toggle {
+      position: relative;
+      width: 50px;
+      height: 28px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      padding: 3px;
+      cursor: pointer;
+      transition: background 0.25s ease, border-color 0.25s ease;
+    }
+    .squash-toggle[aria-checked="true"] {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+    .squash-thumb {
+      display: block;
+      width: 20px;
+      height: 20px;
+      border-radius: 999px;
+      background: #ffffff;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+      transform: translateX(0);
+      transition: transform 0.35s var(--spring), width 0.18s var(--ease);
+    }
+    /* Horizontal squash while pressed */
+    .squash-toggle:active .squash-thumb {
+      width: 27px;
+    }
+    .squash-toggle[aria-checked="true"] .squash-thumb {
+      transform: translateX(22px);
+    }
+    .squash-toggle[aria-checked="true"]:active .squash-thumb {
+      transform: translateX(15px);
+      width: 27px;
+    }
+
+    /* Tab Pill Glide */
+    .tabs {
+      position: relative;
+      display: inline-flex;
+      background: var(--surface);
+      padding: 4px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      margin-bottom: 18px;
+    }
+    .tab-pill {
+      position: absolute;
+      top: 4px;
+      left: 0;
+      height: calc(100% - 8px);
+      border-radius: 9px;
+      background: var(--card);
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.1);
+      transition: transform 0.32s var(--spring), width 0.32s var(--spring);
+      pointer-events: none;
+    }
+    .tab-btn {
+      position: relative;
+      z-index: 1;
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.92rem;
+      padding: 8px 18px;
+      cursor: pointer;
+      transition: color 0.2s ease;
+    }
+    .tab-btn.active { color: var(--text); }
+
+    /* Cards & Panels */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      margin-bottom: 18px;
+      box-shadow: var(--shadow);
+      transition: background 0.25s ease, border-color 0.25s ease;
+    }
+    .panel { display: none; }
+    .panel.active { display: block; animation: fadeUp 0.24s var(--ease); }
+
+    h2 { margin: 0 0 12px; font-size: 1.05rem; }
+    label { display: block; font-size: 0.88rem; color: var(--muted); margin-bottom: 6px; }
+
+    input[type="text"], input[type="file"] {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.95rem;
+      margin-bottom: 14px;
+      outline: none;
+      transition: border-color 0.2s ease;
+    }
+    input[type="text"]:focus { border-color: var(--accent); }
+
+    /* Origin-Aware Menu */
+    .menu-wrap {
+      position: relative;
+      margin-bottom: 14px;
+    }
+    .menu-trigger {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.94rem;
+      cursor: pointer;
+      transition: border-color 0.2s ease;
+    }
+    .menu-trigger:hover { border-color: var(--accent); }
+    .menu-caret { transition: transform 0.22s var(--ease); }
+    .menu-wrap.open .menu-caret { transform: rotate(180deg); }
+
+    .menu-list {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: calc(100% + 6px);
+      z-index: 20;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 6px;
+      box-shadow: var(--shadow);
+      transform-origin: top left;
+      opacity: 0;
+      transform: scale(0.94) translateY(-4px);
+      pointer-events: none;
+      transition: opacity 0.18s var(--ease), transform 0.22s var(--spring);
+    }
+    .menu-wrap.open-up .menu-list {
+      top: auto;
+      bottom: calc(100% + 6px);
+      transform-origin: bottom left;
+      transform: scale(0.94) translateY(4px);
+    }
+    .menu-wrap.open .menu-list {
+      opacity: 1;
+      transform: scale(1) translateY(0);
+      pointer-events: auto;
+    }
+    .menu-item {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: none;
+      color: var(--text);
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 0.92rem;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+    .menu-item:hover, .menu-item.selected {
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    /* Button to Progress */
+    .progress-btn {
+      position: relative;
+      overflow: hidden;
+      min-width: 140px;
+      height: 40px;
+      padding: 0 20px;
+      border: none;
+      border-radius: 10px;
+      background: var(--accent);
+      color: #ffffff;
+      font-weight: 600;
+      font-size: 0.94rem;
+      cursor: pointer;
+      transition: width 0.3s var(--ease), border-radius 0.3s var(--ease), background 0.25s ease, transform 0.12s ease;
+    }
+    .progress-btn:active:not(:disabled) { transform: scale(0.97); }
+    .progress-btn.is-loading {
+      min-width: 200px;
+      border-radius: 999px;
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      cursor: wait;
+    }
+    .progress-btn.is-done {
+      background: var(--success);
+      border-radius: 10px;
+      color: #ffffff;
+    }
+    .progress-fill {
+      position: absolute;
+      inset: 0;
+      width: 0%;
+      background: linear-gradient(90deg, rgba(37,99,235,0.2), rgba(37,99,235,0.45));
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+    .progress-btn.is-loading .progress-fill {
+      opacity: 1;
+      animation: progressSweep 1.2s ease-in-out infinite;
+    }
+    .progress-label { position: relative; z-index: 1; }
+
+    @keyframes progressSweep {
+      0% { width: 15%; transform: translateX(-20%); }
+      50% { width: 65%; transform: translateX(35%); }
+      100% { width: 20%; transform: translateX(420%); }
+    }
+
+    .status { font-size: 0.88rem; color: var(--muted); margin-top: 10px; min-height: 20px; }
+
+    /* Skeleton Handoff */
+    .result-wrap { display: none; }
+    .result-wrap.visible { display: block; }
+
+    .skeleton-line {
+      height: 14px;
+      border-radius: 7px;
+      margin-bottom: 10px;
+      background: linear-gradient(90deg, var(--surface) 25%, var(--border) 50%, var(--surface) 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.2s infinite linear;
+    }
+    .skeleton-line.short { width: 55%; }
+    .skeleton-line.med { width: 82%; }
+    .skeleton-card {
+      height: 68px;
+      border-radius: 10px;
+      margin-top: 12px;
+      background: linear-gradient(90deg, var(--surface) 25%, var(--border) 50%, var(--surface) 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.2s infinite linear;
+    }
+    @keyframes shimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+
+    .handoff-content {
+      opacity: 0;
+      transform: translateY(6px);
+      transition: opacity 0.3s var(--ease), transform 0.3s var(--ease);
+    }
+    .handoff-content.ready {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .answer-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      padding: 14px;
+      border-radius: 10px;
+      white-space: pre-wrap;
+    }
+    .source-card {
+      border-top: 1px solid var(--border);
+      padding-top: 12px;
+      margin-top: 12px;
+      font-size: 0.9rem;
+    }
+    .source-card p { margin: 6px 0 0; color: var(--muted); }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div>
+      <h1>Research Paper RAG Assistant</h1>
+      <p class="subtitle">Hybrid Qdrant + BM25 retrieval with Cross-Encoder reranking</p>
+    </div>
+
+    <!-- 1. Toggle Squash (Dark Mode) -->
+    <div class="toggle-wrap" onclick="toggleTheme()">
+      <span>Dark</span>
+      <button id="themeToggle" class="squash-toggle" role="switch" aria-checked="false" aria-label="Toggle dark mode">
+        <span class="squash-thumb"></span>
+      </button>
+    </div>
+  </div>
+
+  <!-- 2. Tab Pill Glide -->
+  <div class="tabs" id="tabBar">
+    <div class="tab-pill" id="tabPill"></div>
+    <button class="tab-btn active" data-tab="uploadPanel" onclick="switchTab(this)">1. Upload</button>
+    <button class="tab-btn" data-tab="askPanel" onclick="switchTab(this)">2. Ask</button>
+  </div>
+
+  <!-- Upload Panel -->
+  <section id="uploadPanel" class="card panel active">
+    <h2>Upload Document (.pdf, .txt, .md)</h2>
+    <input type="file" id="fileInput" accept=".pdf,.txt,.md" />
+    <!-- 4. Button to Progress -->
+    <button id="uploadBtn" class="progress-btn" onclick="uploadFile()">
+      <span class="progress-fill"></span>
+      <span class="progress-label">Upload & Index</span>
+    </button>
+    <div id="uploadStatus" class="status"></div>
+  </section>
+
+  <!-- Ask Panel -->
+  <section id="askPanel" class="card panel">
+    <h2>Ask a Grounded Question</h2>
+
+    <!-- 3. Origin-Aware Menu (Document Filter) -->
+    <label>Filter by document:</label>
+    <div class="menu-wrap" id="docMenu">
+      <button type="button" class="menu-trigger" id="docMenuTrigger" onclick="toggleMenu(event)">
+        <span id="docMenuLabel">All uploaded documents</span>
+        <span class="menu-caret">▾</span>
+      </button>
+      <div class="menu-list" id="docMenuList"></div>
+    </div>
+
+    <label for="questionInput">Question:</label>
+    <input type="text" id="questionInput" placeholder="e.g., What is milling?" />
+
+    <!-- 4. Button to Progress -->
+    <button id="askBtn" class="progress-btn" onclick="askQuestion()">
+      <span class="progress-fill"></span>
+      <span class="progress-label">Ask</span>
+    </button>
+    <div id="askStatus" class="status"></div>
+  </section>
+
+  <!-- 5. Skeleton Handoff Result Card -->
+  <section id="resultSection" class="card result-wrap">
+    <div id="skeletonView" style="display: none;">
+      <h2>Synthesizing Grounded Answer...</h2>
+      <div class="skeleton-line"></div>
+      <div class="skeleton-line med"></div>
+      <div class="skeleton-line short"></div>
+      <div class="skeleton-card"></div>
+      <div class="skeleton-card"></div>
+    </div>
+
+    <div id="realResultView" class="handoff-content">
+      <h2>Answer</h2>
+      <div id="answerText" class="answer-box"></div>
+      <div id="latencyText" class="status"></div>
+      <h2 style="margin-top: 16px;">Sources</h2>
+      <div id="sourcesList"></div>
+    </div>
+  </section>
+
+  <script>
+    let selectedSource = "";
+
+    /* 1. Toggle Squash */
+    function toggleTheme() {
+      const isDark = document.body.classList.toggle("dark");
+      document.getElementById("themeToggle").setAttribute("aria-checked", String(isDark));
+    }
+
+    /* 2. Tab Pill Glide */
+    function moveTabPill(activeBtn) {
+      const pill = document.getElementById("tabPill");
+      pill.style.width = activeBtn.offsetWidth + "px";
+      pill.style.transform = `translateX(${activeBtn.offsetLeft}px)`;
+    }
+
+    function switchTab(btn) {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+      btn.classList.add("active");
+      document.getElementById(btn.dataset.tab).classList.add("active");
+      moveTabPill(btn);
+    }
+
+    /* 3. Origin-Aware Menu */
+    function toggleMenu(event) {
+      event.stopPropagation();
+      const wrap = document.getElementById("docMenu");
+      const rect = wrap.getBoundingClientRect();
+      const spaceBelow = window.innerHeight - rect.bottom;
+      wrap.classList.toggle("open-up", spaceBelow < 220);
+      wrap.classList.toggle("open");
+    }
+
+    function selectDocument(value, label) {
+      selectedSource = value;
+      document.getElementById("docMenuLabel").textContent = label;
+      document.getElementById("docMenu").classList.remove("open");
+      document.querySelectorAll(".menu-item").forEach(item => {
+        item.classList.toggle("selected", item.dataset.value === value);
+      });
+    }
+
+    document.addEventListener("click", () => {
+      document.getElementById("docMenu").classList.remove("open");
+    });
+
+    async function loadDocuments() {
+      const res = await fetch("/documents");
+      const data = await res.json();
+      const list = document.getElementById("docMenuList");
+      list.innerHTML = "";
+
+      const options = [{ value: "", label: "All uploaded documents" }];
+      for (const docName of data.documents) {
+        options.push({ value: docName, label: docName });
+      }
+
+      for (const opt of options) {
+        const item = document.createElement("button");
+        item.type = "button";
+        item.className = "menu-item" + (opt.value === selectedSource ? " selected" : "");
+        item.dataset.value = opt.value;
+        item.textContent = opt.label;
+        item.onclick = () => selectDocument(opt.value, opt.label);
+        list.appendChild(item);
+      }
+    }
+
+    /* 4. Button to Progress helper */
+    function setButtonState(btn, state, text) {
+      btn.classList.remove("is-loading", "is-done");
+      btn.disabled = state === "loading";
+      if (state === "loading") btn.classList.add("is-loading");
+      if (state === "done") btn.classList.add("is-done");
+      btn.querySelector(".progress-label").textContent = text;
+    }
+
+    async function uploadFile() {
+      const file = document.getElementById("fileInput").files[0];
+      const status = document.getElementById("uploadStatus");
+      const btn = document.getElementById("uploadBtn");
+
+      if (!file) {
+        status.textContent = "Please choose a file first.";
+        return;
+      }
+
+      const formData = new FormData();
+      formData.append("file", file);
+
+      setButtonState(btn, "loading", "Indexing chunks...");
+      status.textContent = "";
+      try {
+        const res = await fetch("/upload", { method: "POST", body: formData });
+        const data = await res.json();
+        if (!res.ok) {
+          status.textContent = "Error: " + (data.detail || res.statusText);
+          setButtonState(btn, "idle", "Upload & Index");
+          return;
+        }
+        status.textContent = `Uploaded ${data.filename} (${data.chunks_added} chunks indexed).`;
+        await loadDocuments();
+        setButtonState(btn, "done", "Indexed ✓");
+        setTimeout(() => setButtonState(btn, "idle", "Upload & Index"), 1200);
+      } catch (err) {
+        status.textContent = "Network error: " + err.message;
+        setButtonState(btn, "idle", "Upload & Index");
+      }
+    }
+
+    /* 5. Skeleton Handoff inside askQuestion */
+    async function askQuestion() {
+      const question = document.getElementById("questionInput").value.trim();
+      const status = document.getElementById("askStatus");
+      const btn = document.getElementById("askBtn");
+      const section = document.getElementById("resultSection");
+      const skeleton = document.getElementById("skeletonView");
+      const realView = document.getElementById("realResultView");
+
+      if (!question) {
+        status.textContent = "Please type a question.";
+        return;
+      }
+
+      status.textContent = "";
+      setButtonState(btn, "loading", "Retrieving...");
+
+      // Show skeleton immediately
+      section.classList.add("visible");
+      realView.classList.remove("ready");
+      realView.style.display = "none";
+      skeleton.style.display = "block";
+
+      try {
+        const res = await fetch("/ask", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ question, source: selectedSource || null })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          skeleton.style.display = "none";
+          status.textContent = "Error: " + (data.detail || res.statusText);
+          setButtonState(btn, "idle", "Ask");
+          return;
+        }
+
+        // Handoff from skeleton to real answer
+        renderResult(data);
+        skeleton.style.display = "none";
+        realView.style.display = "block";
+        requestAnimationFrame(() => realView.classList.add("ready"));
+
+        setButtonState(btn, "done", "Done ✓");
+        setTimeout(() => setButtonState(btn, "idle", "Ask"), 1000);
+      } catch (err) {
+        skeleton.style.display = "none";
+        status.textContent = "Network error: " + err.message;
+        setButtonState(btn, "idle", "Ask");
+      }
+    }
+
+    function renderResult(data) {
+      document.getElementById("answerText").textContent = data.answer;
+      document.getElementById("latencyText").textContent = `Latency: ${data.latency_ms} ms`;
+
+      const sourcesDiv = document.getElementById("sourcesList");
+      sourcesDiv.innerHTML = "";
+      for (const item of data.sources) {
+        const card = document.createElement("div");
+        card.className = "source-card";
+
+        const header = document.createElement("strong");
+        const score = item.rerank_score !== undefined ? item.rerank_score.toFixed(2) : "n/a";
+        header.textContent = `${item.citation} (rerank score: ${score})`;
+
+        const snippet = document.createElement("p");
+        snippet.textContent = item.text;
+
+        card.appendChild(header);
+        card.appendChild(snippet);
+        sourcesDiv.appendChild(card);
+      }
+    }
+
+    // Submit with Enter key
+    document.getElementById("questionInput").addEventListener("keydown", e => {
+      if (e.key === "Enter") askQuestion();
+    });
+
+    // Initialize gliding pill and document list
+    window.addEventListener("load", () => {
+      moveTabPill(document.querySelector(".tab-btn.active"));
+      loadDocuments();
+    });
+    window.addEventListener("resize", () => {
+      moveTabPill(document.querySelector(".tab-btn.active"));
+    });
+  </script>
+</body>
+</html>
