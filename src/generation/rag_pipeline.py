@@ -37,7 +37,7 @@ class GroqGenerator:
         if not resolved_key:
             raise ValueError("GROQ_API_KEY must be set in environment or passed explicitly")
 
-        self.model = model or os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile")
+        self.model = model or os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
         self.client = OpenAI(api_key=resolved_key, base_url=base_url)
 
     def generate(self, system_prompt: str, user_prompt: str) -> str:

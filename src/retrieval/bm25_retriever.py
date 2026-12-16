@@ -60,3 +60,12 @@ class BM25Retriever:
                 }
             )
         return results
+
+    def add_chunks(self, new_chunks: list[DocumentChunk]) -> None:
+        """Adds or updates chunks by chunk_id and rebuilds the BM25 index."""
+        by_id = {c.chunk_id: c for c in self.chunks}
+        for chunk in new_chunks:
+            by_id[chunk.chunk_id] = chunk
+        self.chunks = list(by_id.values())
+        self.tokenized_corpus = [tokenize(c.text) for c in self.chunks]
+        self.bm25 = BM25Okapi(self.tokenized_corpus) if self.chunks else None

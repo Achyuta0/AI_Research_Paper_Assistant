@@ -1,4 +1,4 @@
-# Virtual environment
+# Virtual environments
 .venv/
 venv/
 
@@ -10,5 +10,10 @@ __pycache__/
 # Environment variables & secrets
 .env
 
-# Local Qdrant storage & model caches
+# Local Qdrant storage & uploaded files
 qdrant_data/
+data/uploads/
+
+# Rough notes
+project_build.txt
+.vscode/

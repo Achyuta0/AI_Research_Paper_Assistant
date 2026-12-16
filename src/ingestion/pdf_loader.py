@@ -2,6 +2,8 @@ from pathlib import Path
 from typing import Any
 import pymupdf
 
+ALLOWED_EXTENSIONS = {".pdf", ".txt", ".md"}
+
 
 def load_pdf(path: str | Path) -> list[dict[str, Any]]:
     """Extracts text page-by-page from a PDF with source and 1-indexed page metadata."""
@@ -21,6 +23,19 @@ def load_pdf(path: str | Path) -> list[dict[str, Any]]:
                 }
             )
     return pages
+
+def load_document(path: str | Path) -> list[dict[str, Any]]:
+    """Loads a supported document (.pdf, .txt, .md) into page dicts."""
+    file_path = Path(path)
+    ext = file_path.suffix.lower()
+
+    if ext == ".pdf":
+        return load_pdf(file_path)
+    if ext in {".txt", ".md"}:
+        text = file_path.read_text(encoding="utf-8")
+        return [{"source": file_path.name, "page": 1, "text": text}]
+
+    raise ValueError(f"Unsupported file type: {ext}")
 
 
 if __name__ == "__main__":
