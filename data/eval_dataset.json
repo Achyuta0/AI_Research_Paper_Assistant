@@ -1,0 +1,22 @@
+[
+  {
+    "question": "What is milling?",
+    "expected_source": "A_cross_platform_AIPCP.pdf",
+    "expected_page": 1
+  },
+  {
+    "question": "Which CAM software generated the G-Code in this paper?",
+    "expected_source": "A_cross_platform_AIPCP.pdf",
+    "expected_page": 1
+  },
+  {
+    "question": "Which software was used for virtual validation of the translated .LS file?",
+    "expected_source": "A_cross_platform_AIPCP.pdf",
+    "expected_page": 1
+  },
+  {
+    "question": "REPLACE WITH QUESTION FROM MIDDLE SECTION (e.g., methodology or parser)",
+    "expected_source": "A_cross_platform_AIPCP.pdf",
+    "expected_page": 3
+  }
+]

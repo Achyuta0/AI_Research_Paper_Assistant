@@ -96,3 +96,8 @@ def test_upload_txt_and_list_documents(tmp_path, monkeypatch):
         assert docs_res.json() == {"documents": ["notes.txt"]}
     finally:
         main.app.dependency_overrides.clear()
+
+def test_home_serves_html():
+    res = client.get("/")
+    assert res.status_code == 200
+    assert "text/html" in res.headers["content-type"]

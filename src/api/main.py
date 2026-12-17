@@ -3,6 +3,7 @@ from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException, UploadFile
 from pydantic import BaseModel, Field
+from fastapi.responses import FileResponse
 
 from src.chunking.chunking import chunk_pages
 from src.embedding.embedder import LocalEmbedder
@@ -56,6 +57,10 @@ def get_pipeline() -> RAGPipeline:
     if _pipeline is None:
         raise RuntimeError("RAG pipeline is not initialized")
     return _pipeline
+
+@app.get("/")
+def home():
+    return FileResponse("static/index.html")
 
 
 @app.get("/health")
